@@ -273,8 +273,12 @@ app.setName(TITLE);
 // instead of starting another copy, which previously looked like nothing
 // happening and left several copies competing for one Discord activity slot.
 const gotTheLock = app.requestSingleInstanceLock();
+if (process.env.JW_DEBUG === '1') console.log('[instance] gotTheLock=' + gotTheLock);
 if (!gotTheLock) {
-  app.quit();
+  // app.quit() before the app is ready does not reliably terminate: the denied
+  // instance stays alive with no window, which is the very thing this guard is
+  // meant to prevent. exit() stops it outright.
+  app.exit(0);
 }
 
 app.on('second-instance', () => {

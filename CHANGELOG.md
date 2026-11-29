@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.6
+
+### Fixed
+
+**Opening the app again appeared to do nothing, and quietly stacked up copies.** There was
+no single-instance guard, so every launch started another complete copy of the app. The
+windows are identical and group under one taskbar entry, so a relaunch looked like
+nothing had happened — which invites clicking again, starting yet another copy. Each copy
+also pushed Discord presence under the same application ID, so they competed for one
+activity slot.
+
+Launching now focuses the window that already exists.
+
+Worth recording for anyone writing the same guard: the documented
+`requestSingleInstanceLock()` pattern acquired and denied the lock correctly, but
+`app.quit()` called before the app is ready does not reliably terminate. The denied
+instance stayed alive with no window — exactly the state the guard exists to prevent.
+`app.exit(0)` stops it outright. Verified by launching twice: the second process is gone
+within seconds, leaving one.
+
 ## 1.0.5
 
 ### Added
