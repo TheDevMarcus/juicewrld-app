@@ -269,7 +269,22 @@ ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {
 
 app.setName(TITLE);
 
-app.whenReady().then(() => {
+// One instance only. A second launch focuses the window that already exists
+// instead of starting another copy, which previously looked like nothing
+// happening and left several copies competing for one Discord activity slot.
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+}
+
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+});
+
+if (gotTheLock) app.whenReady().then(() => {
   loadConfig();
   buildMenu();
   createWindow();
