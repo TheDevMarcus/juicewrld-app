@@ -130,6 +130,11 @@ Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds on
 `ubuntu-latest` and `windows-latest` and publishes both artifacts plus the
 `latest.yml` / `latest-linux.yml` manifests the updater reads.
 
+Releases publish directly rather than as drafts (`build.publish.releaseType`) — a draft
+release is invisible to the updater, which reports "No published versions on GitHub".
+GitHub's releases Atom feed, which the updater reads, can also lag a minute or two
+behind publishing.
+
 The icon is fetched from the live site during the build rather than committed, so a
 build will fail loudly if that URL ever moves.
 

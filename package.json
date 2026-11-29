@@ -47,7 +47,8 @@
       {
         "provider": "github",
         "owner": "TheDevMarcus",
-        "repo": "juicewrld-app"
+        "repo": "juicewrld-app",
+        "releaseType": "release"
       }
     ],
     "linux": {
