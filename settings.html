@@ -36,14 +36,6 @@
 <body>
   <h1>Presence settings</h1>
 
-  <div class="warn" id="noid">
-    <b>Presence is off.</b> Discord needs an application ID before anything can show on
-    your profile. Create one at
-    <a href="#" id="devportal">discord.com/developers/applications</a>
-    (New Application &rarr; copy its <b>Application ID</b>), then paste it into the
-    <b>Discord application ID</b> box at the bottom and press Save.
-  </div>
-
   <div class="now" id="now">Nothing playing yet.</div>
 
   <label>Top line — shows after "Listening to"</label>
@@ -84,15 +76,6 @@
   <div class="row"><input type="checkbox" id="showTimestamps"><span>Show the elapsed / remaining bar</span></div>
   <div class="row"><input type="checkbox" id="clearWhenPaused"><span>Hide presence when paused</span></div>
 
-  <hr>
-  <label>Discord application ID</label>
-  <input type="text" id="clientId">
-  <div class="hint">
-    From <a href="#" id="devportal2">discord.com/developers/applications</a>. The
-    application's name is what Discord shows after &ldquo;Listening to&rdquo; when the
-    display type above is set to the app name.
-  </div>
-
   <div class="actions">
     <button class="primary" id="save">Save</button>
     <button id="reset">Reset to defaults</button>
@@ -100,7 +83,7 @@
   </div>
 
 <script>
-const TEXT = ['clientId','detailsTemplate','stateTemplate','coverTextTemplate',
+const TEXT = ['detailsTemplate','stateTemplate','coverTextTemplate',
               'pausedDetailsTemplate','pausedStateTemplate','idleTemplate'];
 const BOOL = ['useArtwork','showTimestamps','clearWhenPaused'];
 let defaults = {};
@@ -123,20 +106,10 @@ function collect() {
   const { config, defaults: d } = await window.jwrpc.getConfig();
   defaults = d;
   fill(config);
-  const { hasClientId } = await window.jwrpc.getStatus();
-  document.getElementById('noid').classList.toggle('show', !hasClientId);
 })();
 
-function openPortal(e) {
-  e.preventDefault();
-  window.jwrpc.openExternal('https://discord.com/developers/applications');
-}
-document.getElementById('devportal').onclick = openPortal;
-document.getElementById('devportal2').onclick = openPortal;
-
 setInterval(async () => {
-  const { nowPlaying, presenceActive, hasClientId } = await window.jwrpc.getStatus();
-  document.getElementById('noid').classList.toggle('show', !hasClientId);
+  const { nowPlaying, presenceActive } = await window.jwrpc.getStatus();
   const el = document.getElementById('now');
   if (nowPlaying && nowPlaying.title) {
     el.innerHTML = '<b>' + nowPlaying.title.replace(/[<&]/g, '') + '</b> — ' +

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.3
+
+### Changed
+
+**Presence now works out of the box, with no setup.** A Discord application ID ships as
+the default, so the app connects on first launch without anyone having to create an
+application first.
+
+The ID field has been removed from the settings window, along with the first-run prompt
+and the missing-ID notice added in 1.0.2 — none of which have anything left to ask for.
+
+An application ID isn't a secret: it travels inside every presence Discord shows anyone,
+and only the client *secret* needs protecting, which this app never uses. To run presence
+under your own application instead, set `clientId` in `config.json` in your user config
+directory (`~/.config/juicewrld-app/` on Linux, `%APPDATA%\juicewrld-app\` on Windows).
+
 ## 1.0.2
 
 ### Fixed

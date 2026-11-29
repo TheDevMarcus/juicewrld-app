@@ -61,12 +61,15 @@ npm install
 
 ### Discord application ID
 
-Presence needs an application ID, and this repo ships without one. Create an application
-at <https://discord.com/developers/applications>, then paste its Application ID into
-**App → Presence settings**. Whatever you name the application is what Discord shows
-when the display type is set to the app name.
+An application ID ships as the default, so presence works on first launch with no setup.
+It isn't a secret — it travels inside every presence Discord shows anyone, and only the
+client *secret* would need protecting, which this app never uses.
 
-The ID is stored in `config.json` under your user config directory, not in the repo.
+To run presence under your own application instead, create one at
+<https://discord.com/developers/applications> and set `clientId` in `config.json` in your
+user config directory (`~/.config/juicewrld-app/` on Linux,
+`%APPDATA%\juicewrld-app\` on Windows). Whatever you name the application is what
+Discord shows when the display type is set to the app name.
 
 ## Settings
 
