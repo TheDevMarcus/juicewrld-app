@@ -9,8 +9,12 @@ const updater = require('./updater.js');
 const TITLE = 'juicewrld.io';
 const ICON = path.join(__dirname, 'build', 'icon.png');
 
+// app.setName below changes where Electron puts userData, which would split the
+// config between the dev run and a packaged build. Pin it to one directory.
+const CONFIG_DIR = 'juicewrld-app';
+
 const DEFAULTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.default.json'), 'utf8'));
-const CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json');
+const CONFIG_PATH = () => path.join(path.dirname(app.getPath('userData')), CONFIG_DIR, 'config.json');
 
 let config = { ...DEFAULTS };
 let mainWindow = null;
@@ -217,7 +221,15 @@ function buildMenu() {
 
 ipcMain.on('jwrpc:nowplaying', (_e, payload) => {
   if (process.env.JW_DEBUG === '1') {
-    try { fs.writeFileSync('/tmp/jw-nowplaying.json', JSON.stringify(payload, null, 2)); } catch (e) {}
+    const id = String(config.clientId || '');
+    try {
+      fs.writeFileSync('/tmp/jw-nowplaying.json', JSON.stringify({
+        configPath: CONFIG_PATH(),
+        clientId: id ? id.slice(0, 4) + '…' + id.slice(-4) : '(none)',
+        presenceActive,
+        payload
+      }, null, 2));
+    } catch (e) {}
   }
   pushPresence(payload);
 });
