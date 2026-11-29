@@ -123,6 +123,11 @@ unchanged feed costs a 304.
 
 ### Tests
 
+`test/packaged-smoke-test.sh <path-to-AppImage>` launches a built AppImage and fails if
+the main process throws or a required module is missing from the bundle. Run it on any
+build before releasing: a dev run reads every file from disk and so cannot catch a file
+missing from the package.
+
 Each harness opens a real window against the live site:
 
 ```sh

@@ -34,14 +34,13 @@
       "buildResources": "build"
     },
     "files": [
-      "main.js",
-      "preload.js",
-      "settings-preload.js",
-      "settings.html",
-      "discord.js",
-      "updater.js",
-      "config.default.json",
-      "build/icon.png"
+      "**/*",
+      "!test/**",
+      "!dist/**",
+      "!scripts/**",
+      "!.github/**",
+      "!*.md",
+      "!/*.log"
     ],
     "publish": [
       {

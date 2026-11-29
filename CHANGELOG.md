@@ -4,21 +4,36 @@
 
 ### Fixed
 
-**Opening the app again appeared to do nothing, and quietly stacked up copies.** There was
-no single-instance guard, so every launch started another complete copy of the app. The
-windows are identical and group under one taskbar entry, so a relaunch looked like
-nothing had happened — which invites clicking again, starting yet another copy. Each copy
-also pushed Discord presence under the same application ID, so they competed for one
-activity slot.
+**1.0.5 crashed on startup and never opened a window.** Launching it appeared to do
+nothing at all. `build.files` in package.json was a hand-written allowlist of source
+files, and `notifier.js` was never added to it when it was created in 1.0.5, so the
+packaged app required a module that wasn't in the bundle and the main process threw
+immediately:
 
-Launching now focuses the window that already exists.
+```
+Error: Cannot find module './notifier.js'
+```
+
+Running from source could never catch this, because there every file exists on disk. The
+allowlist is now an excludes list, so new source files are bundled by default rather than
+silently dropped, and `test/packaged-smoke-test.sh` launches the built AppImage and fails
+if the main process throws or a module is missing.
+
+**If you are on 1.0.5, download 1.0.6 manually.** The crash happens before the updater
+starts, so a 1.0.5 install can never prompt you to update.
+
+**Opening the app again started another copy instead of focusing the existing one.** There
+was no single-instance guard, so every launch ran a full second copy. The windows are
+identical and group under one taskbar entry, so a relaunch looked like nothing had
+happened, which invites clicking again. Each copy also pushed Discord presence under the
+same application ID, competing for one activity slot.
 
 Worth recording for anyone writing the same guard: the documented
 `requestSingleInstanceLock()` pattern acquired and denied the lock correctly, but
-`app.quit()` called before the app is ready does not reliably terminate. The denied
-instance stayed alive with no window — exactly the state the guard exists to prevent.
-`app.exit(0)` stops it outright. Verified by launching twice: the second process is gone
-within seconds, leaving one.
+`app.quit()` called before the app is ready does not reliably terminate — the denied
+instance stayed alive with no window, exactly the state the guard exists to prevent.
+`app.exit(0)` stops it outright. Verified in the packaged build: first launch acquires the
+lock, second is denied and exits, leaving one process.
 
 ## 1.0.5
 
