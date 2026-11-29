@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Presence settings</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 20px 22px 28px; font: 13px/1.5 system-ui, sans-serif;
+         background: #101014; color: #e8e8ef; }
+  h1 { font-size: 15px; margin: 0 0 16px; }
+  label { display: block; margin: 14px 0 5px; font-size: 12px; color: #b4b4c4; }
+  input[type=text], select { width: 100%; box-sizing: border-box; padding: 7px 9px;
+    background: #191921; border: 1px solid #2d2d3a; border-radius: 6px; color: #e8e8ef; font: inherit; }
+  input[type=text]:focus, select:focus { outline: none; border-color: #5b5bd6; }
+  .row { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  .row input[type=checkbox] { accent-color: #5b5bd6; }
+  .hint { color: #6f6f80; font-size: 11px; margin-top: 4px; }
+  .now { background: #16161e; border: 1px solid #23232e; border-radius: 6px;
+         padding: 9px 11px; font-size: 12px; color: #a9a9bb; margin-bottom: 4px; }
+  .now b { color: #e8e8ef; font-weight: 600; }
+  code { background: #1c1c26; padding: 1px 4px; border-radius: 4px; color: #c7c7f0; }
+  hr { border: 0; border-top: 1px solid #23232e; margin: 22px 0 6px; }
+  .actions { position: sticky; bottom: 0; background: #101014; padding-top: 16px; margin-top: 18px;
+             display: flex; gap: 10px; align-items: center; }
+  button { padding: 8px 14px; border-radius: 6px; border: 1px solid #3a3a4a;
+           background: #22222c; color: #e8e8ef; font: inherit; cursor: pointer; }
+  button.primary { background: #5b5bd6; border-color: #5b5bd6; }
+  .saved { color: #76e09a; font-size: 12px; opacity: 0; transition: opacity .2s; }
+  .saved.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <h1>Presence settings</h1>
+
+  <div class="now" id="now">Nothing playing yet.</div>
+
+  <label>Top line — shows after "Listening to"</label>
+  <input type="text" id="detailsTemplate">
+  <label>Second line</label>
+  <input type="text" id="stateTemplate">
+
+  <label>Cover hover text</label>
+  <input type="text" id="coverTextTemplate">
+  <div class="hint">
+    Discord has no visible third line — this shows when someone hovers the cover art.
+    To put the album on screen instead, make the second line <code>{artist} &middot; {album}</code>.
+  </div>
+
+  <label>Top line while paused</label>
+  <input type="text" id="pausedDetailsTemplate">
+  <label>Second line while paused</label>
+  <input type="text" id="pausedStateTemplate">
+
+  <label>When nothing is playing (blank = hide presence)</label>
+  <input type="text" id="idleTemplate">
+
+  <div class="hint">
+    Tokens: <code>{title}</code> <code>{artist}</code> <code>{album}</code>
+    <code>{position}</code> <code>{duration}</code> <code>{status}</code>
+    <code>{site}</code> <code>{page}</code>
+  </div>
+
+  <hr>
+  <label>Which line Discord puts after "Listening to"</label>
+  <select id="statusDisplayType">
+    <option value="2">The top line (song title)</option>
+    <option value="1">The second line</option>
+    <option value="0">The app name</option>
+  </select>
+
+  <div class="row"><input type="checkbox" id="useArtwork"><span>Show the cover art</span></div>
+  <div class="row"><input type="checkbox" id="showTimestamps"><span>Show the elapsed / remaining bar</span></div>
+  <div class="row"><input type="checkbox" id="clearWhenPaused"><span>Hide presence when paused</span></div>
+
+  <hr>
+  <label>Discord application ID</label>
+  <input type="text" id="clientId">
+  <div class="hint">Shared with Uaid by default — change it only if you want a different app name behind the presence.</div>
+
+  <div class="actions">
+    <button class="primary" id="save">Save</button>
+    <button id="reset">Reset to defaults</button>
+    <span class="saved" id="saved">Saved</span>
+  </div>
+
+<script>
+const TEXT = ['clientId','detailsTemplate','stateTemplate','coverTextTemplate',
+              'pausedDetailsTemplate','pausedStateTemplate','idleTemplate'];
+const BOOL = ['useArtwork','showTimestamps','clearWhenPaused'];
+let defaults = {};
+
+function fill(cfg) {
+  TEXT.forEach(k => { document.getElementById(k).value = cfg[k] ?? ''; });
+  BOOL.forEach(k => { document.getElementById(k).checked = !!cfg[k]; });
+  document.getElementById('statusDisplayType').value = String(cfg.statusDisplayType ?? 2);
+}
+
+function collect() {
+  const out = {};
+  TEXT.forEach(k => { out[k] = document.getElementById(k).value.trim(); });
+  BOOL.forEach(k => { out[k] = document.getElementById(k).checked; });
+  out.statusDisplayType = Number(document.getElementById('statusDisplayType').value);
+  return out;
+}
+
+(async () => {
+  const { config, defaults: d } = await window.jwrpc.getConfig();
+  defaults = d;
+  fill(config);
+})();
+
+setInterval(async () => {
+  const { nowPlaying, presenceActive } = await window.jwrpc.getStatus();
+  const el = document.getElementById('now');
+  if (nowPlaying && nowPlaying.title) {
+    el.innerHTML = '<b>' + nowPlaying.title.replace(/[<&]/g, '') + '</b> — ' +
+      (nowPlaying.artist || '').replace(/[<&]/g, '') +
+      ' · ' + (nowPlaying.playing ? 'playing' : 'paused') +
+      ' · presence ' + (presenceActive ? 'on' : 'off');
+  } else {
+    el.textContent = 'Nothing playing yet.';
+  }
+}, 2000);
+
+document.getElementById('save').onclick = async () => {
+  await window.jwrpc.saveConfig(collect());
+  const s = document.getElementById('saved');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 1400);
+};
+
+document.getElementById('reset').onclick = () => fill(defaults);
+</script>
+</body>
+</html>

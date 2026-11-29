@@ -1,0 +1,16 @@
+{
+  "name": "juicewrld-app",
+  "version": "1.0.0",
+  "description": "Desktop wrapper for juicewrld.io with Discord Rich Presence",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

@@ -1,0 +1,244 @@
+const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+// Same raw-IPC Rich Presence module Uaid and chandol.wav use.
+const discord = require('./discord.js');
+
+const TITLE = 'juicewrld.io';
+const ICON = path.join(__dirname, 'build', 'icon.png');
+
+const DEFAULTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.default.json'), 'utf8'));
+const CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json');
+
+let config = { ...DEFAULTS };
+let mainWindow = null;
+let settingsWindow = null;
+let lastPayload = null;
+let presenceActive = false;
+
+function loadConfig() {
+  try {
+    config = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CONFIG_PATH(), 'utf8')) };
+  } catch (e) {
+    config = { ...DEFAULTS };
+  }
+}
+
+function saveConfig(next) {
+  config = { ...config, ...next };
+  fs.mkdirSync(path.dirname(CONFIG_PATH()), { recursive: true });
+  fs.writeFileSync(CONFIG_PATH(), JSON.stringify(config, null, 2));
+}
+
+/* ---------- templating ---------- */
+
+function fmtTime(s) {
+  if (!isFinite(s) || s <= 0) return '0:00';
+  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+}
+
+function render(tpl, p) {
+  if (!tpl) return '';
+  const vars = {
+    title: p.title || '',
+    artist: p.artist || 'Juice WRLD',
+    album: p.album || '',
+    position: fmtTime(p.position),
+    duration: fmtTime(p.duration),
+    status: p.playing ? 'Playing' : 'Paused',
+    site: 'juicewrld.io',
+    page: p.docTitle || ''
+  };
+  return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)).trim();
+}
+
+/* ---------- presence ---------- */
+
+// The site reports duration ~1.5s after the title. Firing presence in between
+// gets us a barless activity, and the follow-up counts as a non-change and so
+// waits out the module's 3s floor. Hold the first send briefly instead.
+const DURATION_GRACE_MS = 4000;
+let trackKey = '';
+let trackSeenAt = 0;
+
+function pushPresence(p) {
+  lastPayload = p;
+
+  const hasTrack = !!(p.title && (p.hasTrack || p.playing));
+
+  const key = p.title + '|' + p.artist;
+  if (key !== trackKey) {
+    trackKey = key;
+    trackSeenAt = Date.now();
+  }
+
+  // Waiting on duration for the time bar — give it a moment.
+  if (hasTrack && p.playing && config.showTimestamps && !(p.duration > 0)
+      && Date.now() - trackSeenAt < DURATION_GRACE_MS) {
+    return;
+  }
+
+  if (!hasTrack) {
+    const idle = render(config.idleTemplate, p);
+    if (!idle) return clearPresence();
+    return send({ details: idle, state: '', timed: false, p });
+  }
+
+  if (!p.playing && config.clearWhenPaused) return clearPresence();
+
+  send({
+    details: render(p.playing ? config.detailsTemplate : config.pausedDetailsTemplate, p),
+    state: render(p.playing ? config.stateTemplate : config.pausedStateTemplate, p),
+    timed: !!(config.showTimestamps && p.playing && p.duration > 0),
+    p
+  });
+}
+
+// Uaid pushes presence on events, not on a timer. We poll, so gate here:
+// anything below the drift threshold with identical text is a no-op, which
+// keeps us well under Discord's rate limit (~5 updates per 20s).
+const DRIFT_MS = 3000;
+let sent = null;
+
+// discord.js takes { clientId, statusDisplayType, id, title, artist, cover, start, end }
+// and turns it into a type-2 (Listening) activity: title -> details, artist -> state.
+function send({ details, state, timed, p }) {
+  const start = timed ? Date.now() - p.position * 1000 : 0;
+
+  const sig = [details, state, render(config.coverTextTemplate, p), timed, config.statusDisplayType, config.clientId].join('\u0000');
+  if (sent && sent.sig === sig && Math.abs(start - sent.start) < DRIFT_MS) {
+    presenceActive = true;
+    return;
+  }
+  sent = { sig, start };
+
+  discord.setPresence({
+    clientId: String(config.clientId || '').trim(),
+    statusDisplayType: Number(config.statusDisplayType) || 0,
+    id: p.title + '|' + p.artist + '|' + (timed ? 't' : 'u'),
+    title: details,
+    artist: state,
+    cover: config.useArtwork && /^https:\/\//i.test(p.artwork || '') ? p.artwork : '',
+    coverText: render(config.coverTextTemplate, p),
+    start,
+    end: timed && p.duration > 0 ? start + p.duration * 1000 : 0
+  });
+  presenceActive = true;
+}
+
+function clearPresence() {
+  if (!presenceActive) return;
+  presenceActive = false;
+  sent = null;
+  discord.clear();
+}
+
+/* ---------- windows ---------- */
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    backgroundColor: '#0b0b0e',
+    autoHideMenuBar: true,
+    title: TITLE,
+    icon: ICON,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  // The site retitles itself on every page; keep our own title instead.
+  mainWindow.webContents.on('page-title-updated', (e) => {
+    e.preventDefault();
+    mainWindow.setTitle(TITLE);
+  });
+
+  mainWindow.loadURL(config.url);
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    try {
+      if (new URL(url).hostname !== new URL(config.url).hostname) {
+        e.preventDefault();
+        shell.openExternal(url);
+      }
+    } catch (err) {}
+  });
+
+  mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+function openSettings() {
+  if (settingsWindow) { settingsWindow.focus(); return; }
+  settingsWindow = new BrowserWindow({
+    width: 560,
+    height: 720,
+    title: 'Presence settings',
+    icon: ICON,
+    parent: mainWindow,
+    backgroundColor: '#101014',
+    webPreferences: {
+      preload: path.join(__dirname, 'settings-preload.js'),
+      contextIsolation: true
+    }
+  });
+  settingsWindow.setMenu(null);
+  settingsWindow.loadFile(path.join(__dirname, 'settings.html'));
+  settingsWindow.on('closed', () => { settingsWindow = null; });
+}
+
+function buildMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {
+      label: 'App',
+      submenu: [
+        { label: 'Presence settings…', accelerator: 'CmdOrCtrl+,', click: openSettings },
+        { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => mainWindow && mainWindow.reload() },
+        { label: 'Toggle dev tools', accelerator: 'F12', click: () => mainWindow && mainWindow.webContents.toggleDevTools() },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    },
+    { label: 'Edit', submenu: [{ role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] }
+  ]));
+}
+
+/* ---------- ipc ---------- */
+
+ipcMain.on('jwrpc:nowplaying', (_e, payload) => {
+  if (process.env.JW_DEBUG === '1') {
+    try { fs.writeFileSync('/tmp/jw-nowplaying.json', JSON.stringify(payload, null, 2)); } catch (e) {}
+  }
+  pushPresence(payload);
+});
+
+ipcMain.handle('jwrpc:getConfig', () => ({ config, defaults: DEFAULTS }));
+ipcMain.handle('jwrpc:getStatus', () => ({ nowPlaying: lastPayload, presenceActive }));
+ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {
+  saveConfig(next);
+  presenceActive = false;
+  sent = null;
+  if (lastPayload) pushPresence(lastPayload);
+  return { ok: true };
+});
+
+/* ---------- boot ---------- */
+
+app.setName(TITLE);
+
+app.whenReady().then(() => {
+  loadConfig();
+  buildMenu();
+  createWindow();
+});
+
+app.on('before-quit', () => { try { discord.shutdown(); } catch (e) {} });
+app.on('window-all-closed', () => { app.quit(); });

@@ -1,0 +1,14 @@
+{
+  "clientId": "",
+  "url": "https://juicewrld.io/",
+  "statusDisplayType": 2,
+  "detailsTemplate": "{title}",
+  "stateTemplate": "{artist}",
+  "coverTextTemplate": "{album}",
+  "useArtwork": true,
+  "showTimestamps": true,
+  "clearWhenPaused": true,
+  "pausedDetailsTemplate": "{title}",
+  "pausedStateTemplate": "paused",
+  "idleTemplate": ""
+}

@@ -1,0 +1,105 @@
+# juicewrld.io desktop app
+
+An unofficial desktop wrapper around [juicewrld.io](https://juicewrld.io/) that reports
+what you're listening to as Discord Rich Presence.
+
+Not affiliated with juicewrld.io, and not affiliated with the artist's label or estate.
+The site itself is a fan archive; this is just a window onto it with a presence bridge
+attached.
+
+## What it does
+
+- Opens juicewrld.io in its own window, with a fixed title and the site's icon
+- Reads the currently playing track and pushes it to Discord as a "Listening to" activity
+- Song title, artist, elapsed/remaining bar, cover art, and the album as hover text
+- Every line is a template you can edit in-app, no config file editing needed
+- Links to other sites open in your real browser instead of hijacking the window
+
+## How the detection works
+
+The site plays audio through the Web Audio API, so there is no `<audio>` element to
+read. What it does keep current is [`navigator.mediaSession`](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession):
+
+- `metadata` gives the title, artist, album and cover art
+- `playbackState` gives play/pause
+- `setPositionState` carries position and duration, but is write-only — so the preload
+  wraps it to capture what the site reports
+
+The preload injects its reporter into the page's main world before the site's own
+scripts run, which is what makes the wrapper possible without the site cooperating.
+
+Position is only reported in a burst at track start, so the elapsed figure is
+extrapolated from that snapshot while playing.
+
+## Setup
+
+Requires Node and a running Discord client (Discord, Vesktop, or anything exposing a
+`discord-ipc-*` socket).
+
+```sh
+npm install
+./scripts/install-icon.sh            # fetches the site icon into your icon theme
+./scripts/install-desktop-entry.sh   # optional: adds a launcher entry
+./run.sh
+```
+
+### Discord application ID
+
+Presence needs an application ID, and this repo ships without one. Create an application
+at <https://discord.com/developers/applications>, then paste its Application ID into
+**App → Presence settings**. Whatever you name the application is what Discord shows
+when the display type is set to the app name.
+
+The ID is stored in `config.json` under your user config directory, not in the repo.
+
+## Settings
+
+**App → Presence settings**, or `Ctrl+,`:
+
+| Setting | What it does |
+| --- | --- |
+| Top line / second line | Templates for the two visible presence lines |
+| Cover hover text | Shown when hovering the cover art (defaults to the album) |
+| Paused lines | Used instead while playback is paused |
+| When nothing is playing | Blank hides the presence entirely |
+| Listening-to line | Which field Discord puts in your status text |
+| Cover art / time bar / hide when paused | Toggles |
+
+Templates understand `{title}`, `{artist}`, `{album}`, `{position}`, `{duration}`,
+`{status}`, `{site}` and `{page}`.
+
+Discord has no third visible text line — `details` and `state` are the only two, and
+`assets.large_text` is hover text. To get the album on screen, put it in the second
+line, e.g. `{artist} · {album}`.
+
+## Layout
+
+| File | Role |
+| --- | --- |
+| `main.js` | Window, config, templating, presence gating |
+| `preload.js` | mediaSession reporter and the bridge to main |
+| `discord.js` | Raw Discord IPC client (lifted from my Uaid player) |
+| `settings.html` | Settings window |
+| `test/` | Electron harnesses for detection, timing and presence |
+
+### Tests
+
+Each harness opens a real window against the live site:
+
+```sh
+./node_modules/.bin/electron test/detect-test.js    # what the page exposes
+./node_modules/.bin/electron test/timing-after.js   # when presence actually fires
+JW_CLIENT_ID=<id> ./node_modules/.bin/electron test/presence-test.js
+```
+
+## Notes
+
+- Presence is only pushed on real change — track, play state, text, or a position drift
+  over 3s — to stay under Discord's rate limit of roughly 5 updates per 20 seconds
+- Cover art is passed as the site's own image URL for Discord to proxy
+- On Wayland, `run.sh` passes `--class=juicewrld-app` so the taskbar matches the
+  launcher entry's `StartupWMClass` and picks up the right icon
+
+## License
+
+MIT

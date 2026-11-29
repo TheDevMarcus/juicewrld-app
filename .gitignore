@@ -1,0 +1,7 @@
+node_modules/
+
+# Fetched from juicewrld.io at setup — the site's artwork isn't redistributed here.
+build/
+
+# Local presence config (holds your Discord application ID).
+config.json
