@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.4
+
+### Added
+
+**A "Presence settings" button in the site's nav bar.** It sits alongside Tracker,
+Discography, Snippets and Charts, and opens the settings window — no more reaching for
+the hidden menu bar or remembering `Ctrl+,`.
+
+The button is added by the app, not by the website: it's created in the preload's
+isolated world, which shares the DOM but runs none of its code inside the page's own
+JavaScript. Its styling is copied from a neighbouring nav item at runtime rather than
+hardcoded, so it keeps matching if the site restyles.
+
+The site is a React single-page app that replaces its whole header during hydration and
+re-renders the nav on every route change, so the button is re-added by a cheap two-second
+check — one `getElementById`, with the rest running only when the button has actually
+been dropped.
+
 ## 1.0.3
 
 ### Changed

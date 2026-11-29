@@ -238,6 +238,7 @@ ipcMain.on('jwrpc:nowplaying', (_e, payload) => {
   pushPresence(payload);
 });
 
+ipcMain.on('jwrpc:openSettings', () => openSettings());
 ipcMain.handle('jwrpc:getConfig', () => ({ config, defaults: DEFAULTS }));
 ipcMain.handle('jwrpc:getStatus', () => ({ nowPlaying: lastPayload, presenceActive }));
 ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {

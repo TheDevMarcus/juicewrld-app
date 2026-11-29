@@ -73,7 +73,9 @@ Discord shows when the display type is set to the app name.
 
 ## Settings
 
-**App → Presence settings**, or `Ctrl+,`:
+Open it from the **Presence settings** button in the site's nav bar, from
+**App → Presence settings** (the menu bar is hidden until you press `Alt`), or with
+`Ctrl+,`:
 
 | Setting | What it does |
 | --- | --- |

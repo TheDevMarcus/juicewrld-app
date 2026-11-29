@@ -100,3 +100,75 @@ setInterval(() => {
   const payload = readPayload();
   if (payload) ipcRenderer.send('jwrpc:nowplaying', payload);
 }, 500);
+
+/* ---------- Presence settings button in the site's nav ---------- */
+// Runs in the preload's isolated world, which shares the DOM, so the button and
+// its click handler live entirely on our side — nothing is injected into the
+// page's own JavaScript. Styling is copied off an existing nav item rather than
+// hardcoded, so it keeps matching if the site restyles.
+
+const BUTTON_ID = 'jwrpc-settings-button';
+
+function dbg(msg) {
+  if (process.env.JW_DEBUG === '1') console.error('[navbutton] ' + msg);
+}
+
+// The nav's text items (Tracker, Discography, Snippets, Charts) sit in an inner
+// container, not as direct children of <nav>, and they share one class list.
+// Find one of them: short label, nav-item type scale, and not the search field.
+function findNavItem(nav) {
+  return Array.from(nav.querySelectorAll('a, button')).find((el) => {
+    const cls = (el.className || '').toString();
+    const text = (el.textContent || '').trim();
+    return text.length > 0 && text.length < 20
+      && cls.includes('text-[14px]')
+      && !cls.includes('search-cap');
+  }) || null;
+}
+
+function addSettingsButton() {
+  if (document.getElementById(BUTTON_ID)) return;
+
+  const nav = document.querySelector('header nav') || document.querySelector('nav');
+  if (!nav) { dbg('no nav yet'); return; }
+
+  const reference = findNavItem(nav);
+  if (!reference || !reference.parentElement) {
+    dbg('nav found, no reference item; candidates=' + nav.querySelectorAll('a, button').length);
+    return;
+  }
+  const cls = reference.className;
+  dbg('injecting next to: ' + (reference.textContent || '').trim());
+
+  const button = document.createElement('button');
+  button.id = BUTTON_ID;
+  button.type = 'button';
+  button.className = cls;
+  button.textContent = 'Presence settings';
+  button.title = 'Discord Rich Presence settings for this app';
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ipcRenderer.send('jwrpc:openSettings');
+  });
+
+  // Alongside its siblings, after the last of them.
+  reference.parentElement.appendChild(button);
+}
+
+function watchNav() {
+  dbg('watchNav start, readyState=' + document.readyState);
+  addSettingsButton();
+
+  // React replaces the whole <header> during hydration and re-renders the nav on
+  // route changes, so anything holding a reference to the old header (or to the
+  // button) goes stale. A cheap poll survives all of that: one getElementById,
+  // and the rest only runs when the button is actually missing.
+  setInterval(addSettingsButton, 2000);
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', watchNav);
+} else {
+  watchNav();
+}
