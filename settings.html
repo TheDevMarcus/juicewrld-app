@@ -76,6 +76,21 @@
   <div class="row"><input type="checkbox" id="showTimestamps"><span>Show the elapsed / remaining bar</span></div>
   <div class="row"><input type="checkbox" id="clearWhenPaused"><span>Hide presence when paused</span></div>
 
+  <hr>
+  <div class="row"><input type="checkbox" id="dropNotifications"><span>Notify me about new drops</span></div>
+  <label>How often to check</label>
+  <select id="dropCheckMinutes">
+    <option value="5">Every 5 minutes</option>
+    <option value="15">Every 15 minutes</option>
+    <option value="30">Every 30 minutes</option>
+    <option value="60">Every hour</option>
+  </select>
+  <div class="hint">
+    Reads the site's new leaks and snippets feed and raises a native notification.
+    The site's own notification button can't work in this app, so this replaces it.
+    The feed only refreshes every 5 minutes, so checking faster wouldn't find anything sooner.
+  </div>
+
   <div class="actions">
     <button class="primary" id="save">Save</button>
     <button id="reset">Reset to defaults</button>
@@ -85,13 +100,14 @@
 <script>
 const TEXT = ['detailsTemplate','stateTemplate','coverTextTemplate',
               'pausedDetailsTemplate','pausedStateTemplate','idleTemplate'];
-const BOOL = ['useArtwork','showTimestamps','clearWhenPaused'];
+const BOOL = ['useArtwork','showTimestamps','clearWhenPaused','dropNotifications'];
 let defaults = {};
 
 function fill(cfg) {
   TEXT.forEach(k => { document.getElementById(k).value = cfg[k] ?? ''; });
   BOOL.forEach(k => { document.getElementById(k).checked = !!cfg[k]; });
   document.getElementById('statusDisplayType').value = String(cfg.statusDisplayType ?? 2);
+  document.getElementById('dropCheckMinutes').value = String(cfg.dropCheckMinutes ?? 5);
 }
 
 function collect() {
@@ -99,6 +115,7 @@ function collect() {
   TEXT.forEach(k => { out[k] = document.getElementById(k).value.trim(); });
   BOOL.forEach(k => { out[k] = document.getElementById(k).checked; });
   out.statusDisplayType = Number(document.getElementById('statusDisplayType').value);
+  out.dropCheckMinutes = Number(document.getElementById('dropCheckMinutes').value);
   return out;
 }
 

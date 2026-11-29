@@ -85,6 +85,8 @@ Open it from the **Presence settings** button in the site's nav bar, from
 | When nothing is playing | Blank hides the presence entirely |
 | Listening-to line | Which field Discord puts in your status text |
 | Cover art / time bar / hide when paused | Toggles |
+| Notify me about new drops | Native notifications from the site's leaks feed |
+| How often to check | Feed poll interval (5 minutes minimum) |
 
 Templates understand `{title}`, `{artist}`, `{album}`, `{position}`, `{duration}`,
 `{status}`, `{site}` and `{page}`.
@@ -92,6 +94,20 @@ Templates understand `{title}`, `{artist}`, `{album}`, `{position}`, `{duration}
 Discord has no third visible text line — `details` and `state` are the only two, and
 `assets.large_text` is hover text. To get the album on screen, put it in the second
 line, e.g. `{artist} · {album}`.
+
+### Drop notifications
+
+The app polls the site's new-leaks-and-snippets RSS feed and raises a native notification
+for anything new; clicking it opens that item. The first run records the existing feed
+silently, so enabling it doesn't produce a backlog of notifications.
+
+The site's own notification button can't work here. It requests push correctly, with a
+valid VAPID key, but Electron is built without Chromium's push messaging backend, so
+`pushManager.subscribe()` fails with "push service not available" no matter what
+permissions are granted. The feed poll is the working equivalent.
+
+The 5-minute floor matches the feed's own `max-age=300`; polls are conditional, so an
+unchanged feed costs a 304.
 
 ## Layout
 
@@ -101,6 +117,7 @@ line, e.g. `{artist} · {album}`.
 | `preload.js` | mediaSession reporter and the bridge to main |
 | `discord.js` | Raw Discord IPC client (lifted from my Uaid player) |
 | `updater.js` | Update checks, prompts and install handoff |
+| `notifier.js` | Feed polling and drop notifications |
 | `settings.html` | Settings window |
 | `test/` | Electron harnesses for detection, timing and presence |
 

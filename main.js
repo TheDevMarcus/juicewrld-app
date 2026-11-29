@@ -5,6 +5,7 @@ const fs = require('fs');
 // Same raw-IPC Rich Presence module Uaid and chandol.wav use.
 const discord = require('./discord.js');
 const updater = require('./updater.js');
+const notifier = require('./notifier.js');
 
 const TITLE = 'juicewrld.io';
 const ICON = path.join(__dirname, 'build', 'icon.png');
@@ -185,6 +186,15 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
+function openDropLink(url) {
+  if (!mainWindow) return;
+  try {
+    if (new URL(url).hostname === new URL(config.url).hostname) mainWindow.loadURL(url);
+  } catch (e) { /* ignore a malformed feed link */ }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
 function openSettings() {
   if (settingsWindow) { settingsWindow.focus(); return; }
   settingsWindow = new BrowserWindow({
@@ -242,9 +252,15 @@ ipcMain.on('jwrpc:openSettings', () => openSettings());
 ipcMain.handle('jwrpc:getConfig', () => ({ config, defaults: DEFAULTS }));
 ipcMain.handle('jwrpc:getStatus', () => ({ nowPlaying: lastPayload, presenceActive }));
 ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {
+  const pollChanged = next.dropCheckMinutes !== config.dropCheckMinutes
+    || next.dropNotifications !== config.dropNotifications;
   saveConfig(next);
   presenceActive = false;
   sent = null;
+  if (pollChanged) {
+    notifier.stop();
+    notifier.start(() => config, openDropLink);
+  }
   if (lastPayload) pushPresence(lastPayload);
   return { ok: true };
 });
@@ -258,10 +274,15 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   updater.start(() => mainWindow);
+
+  // The site's own push notifications can't work in Electron, so we poll its
+  // leaks feed and raise native ones instead.
+  notifier.start(() => config, openDropLink);
 });
 
 app.on('before-quit', () => {
   try { updater.stop(); } catch (e) {}
+  try { notifier.stop(); } catch (e) {}
   try { discord.shutdown(); } catch (e) {}
 });
 app.on('window-all-closed', () => { app.quit(); });

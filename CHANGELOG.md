@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.0.5
+
+### Added
+
+**Notifications for new drops.** The app watches the site's new-leaks-and-snippets feed
+and raises a native notification when something lands. Clicking one opens that item in
+the app. On/off and the check interval live in Presence settings; it's on by default.
+
+The first run records what's already in the feed without announcing it, so turning it on
+doesn't bury you under fifty notifications. A batch of more than three arriving at once
+collapses into a single summary.
+
+The site's own notification button cannot work in this app, and that's not a bug in the
+site: it asks for push correctly, with a valid VAPID key, but Electron ships without
+Chromium's push messaging backend, so `pushManager.subscribe()` always fails with
+"push service not available". Nothing in the app can grant it — the service isn't
+compiled in. Polling the public feed gets the same result by a route that does work.
+
+The interval floor is 5 minutes because the feed is served with `max-age=300`; checking
+more often cannot surface anything sooner. Requests are conditional (`If-None-Match` /
+`If-Modified-Since`), so an unchanged feed costs a 304.
+
+**A "Presence settings" button in the site's nav bar**, alongside Tracker, Discography,
+Snippets and Charts — so the settings window no longer needs the hidden menu bar or
+`Ctrl+,`.
+
+The button is added by the app, not the website: it's created in the preload's isolated
+world, which shares the DOM but runs nothing inside the page's own JavaScript, and its
+styling is copied from a neighbouring nav item at runtime rather than hardcoded. The site
+replaces its whole header during React hydration and re-renders the nav on route changes,
+which strands both the button and any observer watching the old header, so re-injection
+runs on a cheap two-second check instead.
+
+### Fixed
+
+- `notifier.check()` assumed `start()` had run first and would silently fail to save its
+  state when called on its own. It now loads lazily, and a failed save is logged loudly
+  rather than only under the debug flag.
+
 ## 1.0.4
 
 ### Added
