@@ -4,13 +4,76 @@
   "description": "Desktop wrapper for juicewrld.io with Discord Rich Presence",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --linux --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "publish": "electron-builder --linux --win --publish always"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Marcus",
+  "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^45.5.0"
-  }
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheDevMarcus/juicewrld-app.git"
+  },
+  "build": {
+    "appId": "io.juicewrld.desktop",
+    "productName": "juicewrld.io",
+    "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "settings-preload.js",
+      "settings.html",
+      "discord.js",
+      "updater.js",
+      "config.default.json",
+      "build/icon.png"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TheDevMarcus",
+        "repo": "juicewrld-app"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icon.png",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "juicewrld-app"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "juicewrld.io"
+    }
+  },
+  "desktopName": "juicewrld-app.desktop"
 }

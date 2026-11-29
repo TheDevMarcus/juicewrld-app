@@ -1,4 +1,5 @@
 node_modules/
+dist/
 
 # Fetched from juicewrld.io at setup — the site's artwork isn't redistributed here.
 build/

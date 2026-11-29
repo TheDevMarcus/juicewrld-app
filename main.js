@@ -4,6 +4,7 @@ const fs = require('fs');
 
 // Same raw-IPC Rich Presence module Uaid and chandol.wav use.
 const discord = require('./discord.js');
+const updater = require('./updater.js');
 
 const TITLE = 'juicewrld.io';
 const ICON = path.join(__dirname, 'build', 'icon.png');
@@ -201,6 +202,7 @@ function buildMenu() {
       label: 'App',
       submenu: [
         { label: 'Presence settings…', accelerator: 'CmdOrCtrl+,', click: openSettings },
+        { label: 'Check for updates…', click: () => updater.checkNow() },
         { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => mainWindow && mainWindow.reload() },
         { label: 'Toggle dev tools', accelerator: 'F12', click: () => mainWindow && mainWindow.webContents.toggleDevTools() },
         { type: 'separator' },
@@ -238,7 +240,11 @@ app.whenReady().then(() => {
   loadConfig();
   buildMenu();
   createWindow();
+  updater.start(() => mainWindow);
 });
 
-app.on('before-quit', () => { try { discord.shutdown(); } catch (e) {} });
+app.on('before-quit', () => {
+  try { updater.stop(); } catch (e) {}
+  try { discord.shutdown(); } catch (e) {}
+});
 app.on('window-all-closed', () => { app.quit(); });

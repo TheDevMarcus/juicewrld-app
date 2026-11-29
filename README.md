@@ -31,7 +31,23 @@ scripts run, which is what makes the wrapper possible without the site cooperati
 Position is only reported in a burst at track start, so the elapsed figure is
 extrapolated from that snapshot while playing.
 
-## Setup
+## Download
+
+Prebuilt installers are on the [releases page](https://github.com/TheDevMarcus/juicewrld-app/releases):
+
+- **Windows** — `juicewrld-app-<version>-win-x64.exe` (installer; pick your own install directory)
+- **Linux** — `juicewrld-app-<version>-linux-x86_64.AppImage` (`chmod +x` it and run)
+
+### Updates
+
+The app checks for updates on launch and every 30 seconds after that. When one exists it
+offers to download it, then offers to restart once the download finishes. There's also
+**App → Check for updates…** for an answer on demand.
+
+Auto-update only works in a packaged build — running from source does nothing but log.
+On Linux it works for the AppImage; a distro package would be updated by its own manager.
+
+## Setup (from source)
 
 Requires Node and a running Discord client (Discord, Vesktop, or anything exposing a
 `discord-ipc-*` socket).
@@ -79,6 +95,7 @@ line, e.g. `{artist} · {album}`.
 | `main.js` | Window, config, templating, presence gating |
 | `preload.js` | mediaSession reporter and the bridge to main |
 | `discord.js` | Raw Discord IPC client (lifted from my Uaid player) |
+| `updater.js` | Update checks, prompts and install handoff |
 | `settings.html` | Settings window |
 | `test/` | Electron harnesses for detection, timing and presence |
 
@@ -99,6 +116,22 @@ JW_CLIENT_ID=<id> ./node_modules/.bin/electron test/presence-test.js
 - Cover art is passed as the site's own image URL for Discord to proxy
 - On Wayland, `run.sh` passes `--class=juicewrld-app` so the taskbar matches the
   launcher entry's `StartupWMClass` and picks up the right icon
+
+## Releases
+
+Builds run in CI, because the Windows installer needs a Windows (or wine) host:
+
+```sh
+npm version patch        # or minor / major
+git push --follow-tags
+```
+
+Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds on
+`ubuntu-latest` and `windows-latest` and publishes both artifacts plus the
+`latest.yml` / `latest-linux.yml` manifests the updater reads.
+
+The icon is fetched from the live site during the build rather than committed, so a
+build will fail loudly if that URL ever moves.
 
 ## License
 
