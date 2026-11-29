@@ -1,6 +1,6 @@
 {
   "name": "juicewrld-app",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Desktop wrapper for juicewrld.io with Discord Rich Presence",
   "main": "main.js",
   "scripts": {
