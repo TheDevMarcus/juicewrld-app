@@ -58,6 +58,9 @@ function render(tpl, p) {
   return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)).trim();
 }
 
+const VALID_ID = /^\d{5,25}$/;
+const hasClientId = () => VALID_ID.test(String(config.clientId || '').trim());
+
 /* ---------- presence ---------- */
 
 // The site reports duration ~1.5s after the title. Firing presence in between
@@ -235,7 +238,7 @@ ipcMain.on('jwrpc:nowplaying', (_e, payload) => {
 });
 
 ipcMain.handle('jwrpc:getConfig', () => ({ config, defaults: DEFAULTS }));
-ipcMain.handle('jwrpc:getStatus', () => ({ nowPlaying: lastPayload, presenceActive }));
+ipcMain.handle('jwrpc:getStatus', () => ({ nowPlaying: lastPayload, presenceActive, hasClientId: hasClientId() }));
 ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {
   saveConfig(next);
   presenceActive = false;
@@ -253,6 +256,10 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   updater.start(() => mainWindow);
+
+  // Presence can't do anything without an application ID, and a silent no-op
+  // leaves no way to find that out. Show the settings window instead.
+  if (!hasClientId()) openSettings();
 });
 
 app.on('before-quit', () => {

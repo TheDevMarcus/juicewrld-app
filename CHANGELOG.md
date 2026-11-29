@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.2
+
+### Fixed
+
+**Presence did nothing on a fresh install, and the app never said why.** The build ships
+without a Discord application ID, and presence is keyed on that ID, so a new install had
+nothing to connect with. The failure was invisible at every layer: the IPC client returns
+early on a missing ID without logging, nothing prompted for one at startup, and the
+settings window — which is where you'd set it — is behind a hidden menu bar. The hint
+text beside the field made it worse by claiming an ID shipped with the app.
+
+Now:
+
+- The settings window opens by itself on first run when no application ID is set, with a
+  notice explaining what's missing and a link to the Discord developer portal.
+- The hint beside the field describes where an ID comes from instead of implying one is
+  already there.
+- `Ctrl+,` still opens settings directly; the menu bar stays hidden behind `Alt`.
+
+Anyone already running 1.0.0 or 1.0.1 with a working ID is unaffected.
+
 ## 1.0.1
 
 ### Fixed
