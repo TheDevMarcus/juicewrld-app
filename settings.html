@@ -55,9 +55,6 @@
   <label>Second line while paused</label>
   <input type="text" id="pausedStateTemplate">
 
-  <label>When nothing is playing (blank = hide presence)</label>
-  <input type="text" id="idleTemplate">
-
   <div class="hint">
     Tokens: <code>{title}</code> <code>{artist}</code> <code>{album}</code>
     <code>{position}</code> <code>{duration}</code> <code>{status}</code>
@@ -99,7 +96,7 @@
 
 <script>
 const TEXT = ['detailsTemplate','stateTemplate','coverTextTemplate',
-              'pausedDetailsTemplate','pausedStateTemplate','idleTemplate'];
+              'pausedDetailsTemplate','pausedStateTemplate'];
 const BOOL = ['useArtwork','showTimestamps','clearWhenPaused','dropNotifications'];
 let defaults = {};
 

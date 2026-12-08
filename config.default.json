@@ -10,7 +10,6 @@
   "clearWhenPaused": true,
   "pausedDetailsTemplate": "{title}",
   "pausedStateTemplate": "paused",
-  "idleTemplate": "",
   "dropNotifications": true,
   "dropCheckMinutes": 5
 }

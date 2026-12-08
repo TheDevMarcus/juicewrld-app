@@ -89,11 +89,8 @@ function pushPresence(p) {
     return;
   }
 
-  if (!hasTrack) {
-    const idle = render(config.idleTemplate, p);
-    if (!idle) return clearPresence();
-    return send({ details: idle, state: '', timed: false, p });
-  }
+  // Browsing with nothing playing: no presence at all.
+  if (!hasTrack) return clearPresence();
 
   if (!p.playing && config.clearWhenPaused) return clearPresence();
 
