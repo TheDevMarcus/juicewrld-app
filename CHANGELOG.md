@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7
+
+### Changed
+
+**No Discord status while you're just browsing.** The "When nothing is playing" option
+could post a status while no song was playing. It's gone from Presence settings, and
+presence now clears whenever there's no track, the same as it already does when paused
+(with "Hide presence when paused" on). If you had set that line, the app ignores it now.
+
 ## 1.0.6
 
 ### Fixed
