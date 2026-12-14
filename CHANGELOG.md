@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.8
+
+### Changed
+
+**New logo.** The app icon is updated in the window, taskbar, the Linux AppImage and the
+Windows installer and shortcuts.
+
+On Linux, a launcher icon you installed earlier with `scripts/install-icon.sh` was a copy
+that nothing ever refreshed, so it would have kept the old logo after updating. The app
+now rewrites any existing copy of its icon in `~/.local/share/icons/hicolor` when it
+starts, so the launcher picks up the new logo on the first launch after updating. If your
+launcher still shows the old one, log out and back in, or run `scripts/install-icon.sh`.
+Windows can keep showing a cached icon for a shortcut or the taskbar for a while; it
+clears after a restart.
+
+### Fixed
+
+The release build no longer downloads the icon from juicewrld.io, which still serves the
+old logo. The icon is now committed as `build/icon.png`, so releases ship it.
+
 ## 1.0.7
 
 ### Changed

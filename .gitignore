@@ -1,8 +1,9 @@
 node_modules/
 dist/
 
-# Fetched from juicewrld.io at setup — the site's artwork isn't redistributed here.
-build/
+# Everything in build/ is local except the app icon, which is committed so CI builds ship it.
+build/*
+!build/icon.png
 
 # Local presence config (holds your Discord application ID).
 config.json

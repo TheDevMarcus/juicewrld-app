@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const { execFile } = require('child_process');
 
 // Same raw-IPC Rich Presence module Uaid and chandol.wav use.
 const discord = require('./discord.js');
@@ -8,7 +10,11 @@ const updater = require('./updater.js');
 const notifier = require('./notifier.js');
 
 const TITLE = 'juicewrld.io';
-const ICON = path.join(__dirname, 'build', 'icon.png');
+// electron-builder doesn't pack build/ into the app, so packaged builds carry the icon
+// as an extra resource instead (see build.extraResources in package.json).
+const ICON = app.isPackaged
+  ? path.join(process.resourcesPath, 'icon.png')
+  : path.join(__dirname, 'build', 'icon.png');
 
 // app.setName below changes where Electron puts userData, which would split the
 // config between the dev run and a packaged build. Pin it to one directory.
@@ -266,6 +272,31 @@ ipcMain.handle('jwrpc:saveConfig', async (_e, next) => {
 
 app.setName(TITLE);
 
+// The launcher icon is copied into the user's icon theme once (install-icon.sh) and
+// never touched again, so after a logo change it would keep showing the old one.
+// Rewrite any copy that already exists; nothing is created for people without one.
+function refreshLauncherIcons() {
+  if (process.platform !== 'linux') return;
+  try {
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(ICON);
+    if (img.isEmpty()) return;
+    const root = path.join(os.homedir(), '.local', 'share', 'icons', 'hicolor');
+    let changed = false;
+    for (const size of [512, 192, 128, 64, 48, 32, 16]) {
+      const file = path.join(root, size + 'x' + size, 'apps', CONFIG_DIR + '.png');
+      if (!fs.existsSync(file)) continue;
+      const png = size === 512
+        ? fs.readFileSync(ICON)
+        : img.resize({ width: size, height: size, quality: 'best' }).toPNG();
+      if (Buffer.compare(png, fs.readFileSync(file)) === 0) continue;
+      fs.writeFileSync(file, png);
+      changed = true;
+    }
+    if (changed) execFile('gtk-update-icon-cache', ['-f', '-t', root], () => {});
+  } catch (e) { /* cosmetic only */ }
+}
+
 // One instance only. A second launch focuses the window that already exists
 // instead of starting another copy, which previously looked like nothing
 // happening and left several copies competing for one Discord activity slot.
@@ -287,6 +318,7 @@ app.on('second-instance', () => {
 
 if (gotTheLock) app.whenReady().then(() => {
   loadConfig();
+  refreshLauncherIcons();
   buildMenu();
   createWindow();
   updater.start(() => mainWindow);

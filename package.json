@@ -1,6 +1,6 @@
 {
   "name": "juicewrld-app",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Desktop wrapper for juicewrld.io with Discord Rich Presence",
   "main": "main.js",
   "scripts": {
@@ -73,7 +73,13 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "juicewrld.io"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ]
   },
   "desktopName": "juicewrld-app.desktop"
 }

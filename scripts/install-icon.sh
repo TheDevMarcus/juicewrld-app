@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Fetches the site's icon from its web manifest and installs it into the
-# user's icon theme, so the launcher and taskbar use it.
+# Installs the app's icon (build/icon.png) into the user's icon theme, so the
+# launcher and taskbar use it.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-ICON_URL="https://juicewrld.io/brand/icon-512.png?v=3"
 NAME="juicewrld-app"
 
-mkdir -p "$ROOT/build"
-curl -fsS --max-time 30 -o "$ROOT/build/icon.png" "$ICON_URL"
-echo "fetched $ROOT/build/icon.png"
+[ -s "$ROOT/build/icon.png" ] || { echo "missing $ROOT/build/icon.png" >&2; exit 1; }
 
 install_size() {
   local size="$1" dir="$HOME/.local/share/icons/hicolor/${1}x${1}/apps"

@@ -33,13 +33,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The site's icon isn't committed to this repo, so fetch it at build time.
-      - name: Fetch app icon
+      # The icon is committed (build/icon.png); fail early if it ever goes missing.
+      - name: Check app icon
         shell: bash
-        run: |
-          mkdir -p build
-          curl -fsSL --retry 3 -o build/icon.png "https://juicewrld.io/brand/icon-512.png?v=3"
-          file build/icon.png || true
+        run: test -s build/icon.png
 
       - name: Build and publish
         env:

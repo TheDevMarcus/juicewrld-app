@@ -54,7 +54,7 @@ Requires Node and a running Discord client (Discord, Vesktop, or anything exposi
 
 ```sh
 npm install
-./scripts/install-icon.sh            # fetches the site icon into your icon theme
+./scripts/install-icon.sh            # installs the app icon into your icon theme
 ./scripts/install-desktop-entry.sh   # optional: adds a launcher entry
 ./run.sh
 ```
@@ -162,8 +162,8 @@ release is invisible to the updater, which reports "No published versions on Git
 GitHub's releases Atom feed, which the updater reads, can also lag a minute or two
 behind publishing.
 
-The icon is fetched from the live site during the build rather than committed, so a
-build will fail loudly if that URL ever moves.
+The app icon lives in `build/icon.png` and is committed, so CI builds ship exactly what's
+in the repo. Replace that file to change the logo.
 
 ## License
 
